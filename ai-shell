@@ -1,0 +1,4 @@
+#!/bin/sh
+# 始终从项目根目录导入模块，同时保留用户启动时的工作目录。
+project_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+PYTHONPATH="$project_dir" exec python3 -m aishell "$@"

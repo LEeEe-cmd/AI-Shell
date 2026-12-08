@@ -1,0 +1,6 @@
+[project]
+name = "order-summary-demo"
+version = "0.1.0"
+description = "Summarize order amounts by customer"
+requires-python = ">=3.9"
+dependencies = []

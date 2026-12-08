@@ -1,0 +1,3 @@
+path,match_count
+logs/daily.log,2
+logs/nested/zero.log,0

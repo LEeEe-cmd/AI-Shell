@@ -1,0 +1,25 @@
+config.local.json
+*.local.json
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+practice/results/
+*.log
+
+# Local third-party downloads and generated experiments
+baselines/
+jobs/
+artifacts/
+outputs/
+terminal-bench-results/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+*.pem
+*.key

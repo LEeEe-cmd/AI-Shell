@@ -1,0 +1,9 @@
+{
+  "api_key": "在本地副本填写你的密钥",
+  "base_url": "https://api.deepseek.com",
+  "model": "deepseek-flash",
+  "api_timeout": 60,
+  "execution_timeout": 30,
+  "output_limit": 65536,
+  "reasoning": false
+}
