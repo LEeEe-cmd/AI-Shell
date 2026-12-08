@@ -1,4 +1,0 @@
-| 日志文件 | ERRORS] 行数 |
-| --- | --- |
-| logs/daily.log | 0 |
-| logs/nested/zero.log | 0 |

@@ -7,7 +7,6 @@ config.local.json
 __pycache__/
 *.py[cod]
 .DS_Store
-practice/results/
 *.log
 
 # Local third-party downloads and generated experiments

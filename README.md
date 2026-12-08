@@ -15,18 +15,18 @@ cp config.example.json config.local.json
 chmod 600 config.local.json
 ```
 
-在编辑器中填写密钥，然后启动自带仓库示例：
+在编辑器中填写密钥，然后把下面的路径替换成需要操作的本地仓库：
 
 ```sh
-./ai-shell --repository-session --config ./config.local.json --cwd ./repo-demo
+./ai-shell --repository-session --config ./config.local.json --cwd "/你的仓库路径"
 ```
 
-输入“这个项目是做什么的，哪里负责汇总订单金额？”。按提示允许分享片段后，程序给出回答和本地核对的文件行号。macOS 也可双击“启动仓库演示.command”。
+输入“这个项目是做什么的？”。按提示允许分享片段后，程序给出回答和本地核对的文件行号。
 
 普通文件操作使用：
 
 ```sh
-./ai-shell --session --config ./config.local.json --cwd ./practice
+./ai-shell --session --config ./config.local.json --cwd "/你的工作目录"
 ```
 
 可输入“列出当前目录里的文件”。更多示例见使用说明。设置 `"reasoning": true` 可为仓库修改启用低强度推理。
@@ -63,10 +63,7 @@ python3 -m unittest discover -s tests -v
 | --- | --- |
 | aishell/ | 会话、模型接口、操作执行、仓库检索、修改和检查 |
 | evaluation/ | Harbor 适配、自动修复循环、镜像和批次管理 |
-| tests/ | 本项目测试 |
-| repo-demo/、practice/、demo/ | 自带演示材料 |
-| examples/ | Python 调用示例 |
-| docs/ | 使用说明、架构、展示页面和脱敏开发记录 |
-| baselines/ | 本地下载的第三方源码，由 Git 忽略 |
+| tests/ | 本项目测试及必要的固定测试样例 |
+| docs/ | 使用说明 |
 
-本地密钥、个人配置、下载的第三方仓库、详细评测产物和缓存由 .gitignore 排除。第三方代码保留其原许可证与来源。本项目开源许可证待作者选择。
+本地密钥、个人配置、详细评测产物和缓存由 .gitignore 排除。第三方 baseline 源码独立放在主项目目录之外，保留原许可证。本项目开源许可证待作者选择。

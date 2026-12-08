@@ -10,6 +10,7 @@ from time import perf_counter
 from unittest.mock import patch
 
 PROJECT = Path(__file__).resolve().parent.parent
+FIXTURE_ROOT = PROJECT / 'tests' / 'fixtures' / 'repository'
 sys.path.insert(0, str(PROJECT))
 from aishell import cli, core
 
@@ -68,7 +69,7 @@ def run_case(case, config, *, single_pass=False):
         for name in FIXTURE_FILES:
             target = root / name
             target.parent.mkdir(exist_ok=True, parents=True)
-            target.write_bytes((PROJECT / 'repo-demo' / name).read_bytes())
+            target.write_bytes((FIXTURE_ROOT / name).read_bytes())
         started = perf_counter()
         with patch.object(core, '_post_json', side_effect=request), patch.object(
                 cli, 'show_repository_answer', side_effect=capture_answer), patch.object(
