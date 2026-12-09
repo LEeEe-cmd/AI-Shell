@@ -16,6 +16,7 @@ PROJECT = Path(__file__).resolve().parents[1]
 CONFIG_PATH_ENV = 'AISHELL_HARBOR_CONFIG'
 BENCHMARK_MODEL = 'deepseek/deepseek-flash'
 HARBOR_VERSION = '0.28.0'
+BENCHMARK_API_TIMEOUT = 180
 
 
 def validate_task(task):

@@ -6,16 +6,19 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import platform
 import re
 import shutil
 import subprocess
 from time import monotonic
+import sys
 
 from aishell.core import AIShellError, load_config
+from aishell.repository import REASONING_EFFORT, REASONING_MAX_TOKENS
 from evaluation.adaptive import GROUPED_MODEL_CALLS, MODEL_CALLS
 from evaluation.docker_images import official_images, prepare_images
 from evaluation.harbor_tasks import TRANSFER_TASKS
-from evaluation.run_harbor import BENCHMARK_MODEL, CONFIG_PATH_ENV, HARBOR_VERSION, PROJECT, harbor_environment, run_command, validate_task
+from evaluation.run_harbor import BENCHMARK_API_TIMEOUT, BENCHMARK_MODEL, CONFIG_PATH_ENV, HARBOR_VERSION, PROJECT, harbor_environment, run_command, validate_task
 
 
 DEFAULT_TASKS = tuple(sorted(TRANSFER_TASKS))
@@ -177,6 +180,15 @@ def main(argv=None):
     result = {'mode': 'run' if args.run else 'prepare', 'dataset_dir': str(dataset), 'variant': args.variant,
               'model': BENCHMARK_MODEL, 'harbor_version': HARBOR_VERSION, 'runner_sha256': fingerprint,
               'agent_seconds': args.agent_seconds, 'max_model_calls_per_task': model_budget,
+              'protocol': {'dataset': 'terminal-bench/terminal-bench@5',
+                           'thinking': 'enabled', 'reasoning_effort': REASONING_EFFORT,
+                           'max_output_tokens': REASONING_MAX_TOKENS,
+                           'api_timeout_seconds': BENCHMARK_API_TIMEOUT,
+                           'task_platform': 'linux/amd64', 'attempts_per_task': 1,
+                           'initial_state': 'original_task_environment',
+                           'feedback': 'reviewed_public_checks',
+                           'launcher_python': sys.version.split()[0],
+                           'host_os': platform.system(), 'host_architecture': platform.machine()},
               'tasks': rows, 'state': 'preparing_images'}
     save_summary(directory, result)
     env = harbor_environment(project)

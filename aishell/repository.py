@@ -114,15 +114,19 @@ class RepositoryOverview:
         return tuple(part for _, part in self.evidence)
 
 
+REASONING_MAX_TOKENS = 65536
+REASONING_EFFORT = 'low'
+
+
 def repository_json_request(config, prompt, user_data, *, max_tokens=2048, usage=None):
     payload = {
-        'model': config.model, 'stream': False, 'max_tokens': max(65536, max_tokens) if config.reasoning else max_tokens,
+        'model': config.model, 'stream': False, 'max_tokens': max(REASONING_MAX_TOKENS, max_tokens) if config.reasoning else max_tokens,
         'thinking': {'type': 'enabled' if config.reasoning else 'disabled'}, 'response_format': {'type': 'json_object'},
         'messages': [{'role': 'system', 'content': prompt},
                      {'role': 'user', 'content': json.dumps(user_data, ensure_ascii=False)}],
     }
     if config.reasoning:
-        payload['reasoning_effort'] = 'low'
+        payload['reasoning_effort'] = REASONING_EFFORT
     try:
         response = core._post_json(config, payload)
         if usage is not None and isinstance(response, dict) and isinstance(response.get('usage'), dict):

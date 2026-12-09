@@ -7,9 +7,11 @@ from difflib import unified_diff
 import hashlib
 import json
 import os
+import platform
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic
+import sys
 from typing import Literal
 from uuid import uuid4
 from zipfile import ZipFile
@@ -20,12 +22,12 @@ from harbor.agents.options import AgentOptions
 from aishell.core import AIShellError, load_config
 from aishell.edit import propose_edit, propose_project_edit, read_edit_target, save_edit
 from aishell.project_change import is_test_path
-from aishell.repository import repository_json_request
+from aishell.repository import REASONING_EFFORT, REASONING_MAX_TOKENS, repository_json_request
 from evaluation.adaptive import solve
 from evaluation.discovery import DiscoveryUnavailable, RemoteProject, allowed_path
 from evaluation.harbor_tasks import TASKS, TRANSFER_TASKS
 from evaluation.public_checks import failed_checks, run_public_checks, traceback_targets
-from evaluation.run_harbor import BENCHMARK_MODEL, CONFIG_PATH_ENV
+from evaluation.run_harbor import BENCHMARK_API_TIMEOUT, BENCHMARK_MODEL, CONFIG_PATH_ENV
 
 
 _BENCHMARK_EDIT_BYTES = 32 * 1024
@@ -76,9 +78,15 @@ class AIShellAgent(BaseAgent):
         if not config.api_key or config.base_url.rstrip('/') != 'https://api.deepseek.com':
             raise AIShellError('The benchmark requires the local DeepSeek configuration.')
         model = (self.model_name or BENCHMARK_MODEL).split('/', 1)[-1]
-        config = replace(config, model=model, reasoning=True, api_timeout=180)
+        config = replace(config, model=model, reasoning=True, api_timeout=BENCHMARK_API_TIMEOUT)
         progress = {'task': self.options.task_name, 'variant': self.version(), 'model_requests': 0,
-                    'model_steps': [], 'usage': {}, 'written': []}
+                    'model_steps': [], 'usage': {}, 'written': [],
+                    'runtime': {'python': sys.version.split()[0], 'os': platform.system(),
+                                'architecture': platform.machine()},
+                    'model_settings': {'model': model, 'thinking': 'enabled',
+                                       'reasoning_effort': REASONING_EFFORT,
+                                       'max_output_tokens': REASONING_MAX_TOKENS,
+                                       'api_timeout_seconds': config.api_timeout}}
         context.metadata = progress
         started = monotonic()
         try:

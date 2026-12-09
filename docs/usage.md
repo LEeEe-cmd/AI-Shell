@@ -2,11 +2,13 @@
 
 所有命令从项目根目录执行。统一入口是 ./ai-shell，也支持 python3 -m aishell。
 
+首次准备环境见 [安装说明](setup.md)，评测版本与记录字段见 [评测复现说明](evaluation.md)。
+
 ## 配置与启动
 
 需要 Python 3.9+，日常功能使用标准库。首次执行：
 
-    cp config.example.json config.local.json
+    test -e config.local.json || cp config.example.json config.local.json
     chmod 600 config.local.json
 
 在本地编辑器填写 api_key。也可设置 DEEPSEEK_API_KEY，环境变量优先。reasoning 默认 false，仓库分析和修改可设置 true 开启低强度推理。
