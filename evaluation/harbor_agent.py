@@ -65,8 +65,11 @@ class AIShellAgent(BaseAgent):
     async def setup(self, environment):
         pass
 
+    def task_profile(self, instruction):
+        return TASKS.get(self.options.task_name)
+
     async def run(self, instruction, environment, context):
-        self.task = TASKS.get(self.options.task_name)
+        self.task = self.task_profile(instruction)
         digest = hashlib.sha256(instruction.strip().encode('utf-8')).hexdigest()
         if (self.task is None or digest != self.task.instruction_sha256
                 or self.options.variant not in self.task.supported_variants):

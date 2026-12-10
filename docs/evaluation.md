@@ -1,4 +1,12 @@
-# 评测配置与版本记录
+# 通用容器执行入口（新增实验模式）
+
+`evaluation.terminal_agent:TerminalAIShellAgent` 使用与本地 `--container` 模式相同的 `aishell/terminal.py` 控制循环，不读取题目注册表或预设单题检查。它可以在任务容器中探查目录、创建文件、修改代码和配置、执行项目程序及检查输出；目标镜像仅需 POSIX sh 和 timeout，不要求 Python。
+
+通过 Harbor 的 `--agent evaluation.terminal_agent:TerminalAIShellAgent` 显式选择，并像已有入口一样提供 `AISHELL_HARBOR_CONFIG` 和项目 `PYTHONPATH`。它固定最多 20 次模型请求和 900 秒总额度。这里只新增可选实现，不修改已冻结批次或覆盖原始分数；新的正式比较必须重新冻结代码、另选未用于调试的任务。原来 `run_baselines` 的默认入口仍是既有 discovery 模式，不能把其成绩算作新模式成绩。
+
+Harbor 模式使用已审核的官方 Docker 任务环境，拒绝额外主机挂载。它的网络、服务和可写目录由 Harbor 任务配置决定，与本地离线只读根文件系统的容器模式不同。Shell 命令在任务容器中执行，API 密钥只由主机加载。命令的退出码、输出和截断状态均记录在 `agent/ai-shell-terminal.json`。独立官方验证器仍负责最终评分；模型选择的成功检查不等于官方通过。
+
+## 评测配置与版本记录
 
 ## 固定条件
 
@@ -61,3 +69,55 @@ python3 -c 'from pathlib import Path; from evaluation.run_batch import runner_di
 旧批次可能没有 protocol、runtime 或 model_settings。这些字段缺失表示当时未记录，不能用当前默认值补成历史事实。模型返回的 token 字段也可能因服务版本变化有所不同。
 
 有效均分仅使用取得有效评分的题。环境故障、超时、异常及选中任务总数需同时报告。重复运行时保留每次结果，用相同重复次数比较稳定性。
+
+## 开源 Baseline 小规模对比
+
+`evaluation/run_baselines.py` 顺序运行 mini-SWE-agent、Terminus-2 和 AI-Shell。当前先用两个开发题验证对比流程：`embedding-drift-monitor` 和 `mvcc-lsm-compaction`，每个 Agent 每题运行一次。它们曾用于 AI-Shell 开发，不能作为未见题成绩，也不能直接与全榜得分比较。
+
+运行前需要 Docker 正在运行、`uvx` 缓存中的 `harbor==0.28.0`、已下载的 @5 题库和四个官方镜像，以及本地 DeepSeek 配置。首次准备终端工具包时需要访问 Ubuntu 软件源。两个任务均使用 Ubuntu 24.04 镜像；这里下载的 tmux 包不能直接套用到其他发行版镜像。
+
+在项目目录执行以下命令，先取得固定版本的上游源码：
+
+```sh
+git clone https://github.com/SWE-agent/mini-swe-agent.git "$HOME/Downloads/AI-Shell-baselines/mini-swe-agent"
+git -C "$HOME/Downloads/AI-Shell-baselines/mini-swe-agent" checkout 04d809ceab9df28f9adaed044884180159172930
+python3 -m evaluation.run_baselines
+```
+
+源码目录已有时无需重复 clone。脚本要求该提交源码未被修改。mini-SWE-agent 为 2.4.6，使用其原始 Agent、提示模板和模型调用逻辑，我们只桥接 Harbor 容器执行接口。Terminus-2 使用 Harbor 0.28.0 内置实现，提前离线安装 tmux，关闭终端录制和历史摘要。API 在主机调用，模型生成的终端操作在题目容器中执行。
+
+Terminus-2 的实现位于 [Harbor 上游仓库](https://github.com/harbor-framework/harbor/tree/v0.28.0/src/harbor/agents/terminus_2)。v0.28.0 对应提交 `5e117052dfa4a6262c93fc5d5655473b0ce38969`。本地源码位于 `~/Downloads/AI-Shell-baselines/harbor`；使用稀疏检出只保留 Terminus-2 相关文件，不复制完整注册表。实验仍使用上述固定版本安装包。
+
+本对比设置为同一 `deepseek/deepseek-flash`、thinking enabled、low、每次最多 65536 输出 tokens、请求超时 180 秒、Agent 时间 1500 秒、最多 10 轮模型决策。不同框架每轮允许的命令和检查数量不同，10 轮不是相同工作量。AI-Shell 另有预设公开检查和审核过的修改范围，开源 Agent 可以使用一般终端命令；这些信息必须和分数一起说明。AI-Shell 的首次公开检查和回归检查也计入其整体流程。
+
+结果保存在 `~/Downloads/terminal-bench-results/baselines-时间/`，包括源码快照、上游提交、工具包摘要、原始轨迹、官方评分和 `comparison.json`。`reward` 为官方整题分，`official_checks` 是具体通过数；达到轮次上限时依然可能有有效官方分数。缺少用量记录应保留为空，费用是工具根据价格表估算的美元金额，不等于账单。DeepSeek 多轮推理字段的兼容警告单独记录，不能忽略其对结果的潜在影响。
+
+已结束的批次可以重新读取用量、耗时与警告记录，不会再次调用 API：
+
+```sh
+python3 -m evaluation.run_baselines --summarize /绝对路径/已完成的批次目录
+```
+
+下一阶段需先冻结全部实现，再选择未用于调试的任务，扩大样本并设置相同重复次数。不要根据每题隐藏检查结果修改 Agent 后，把重跑成绩当作首次未见题成绩。
+
+## 本地未参与调试的新题
+
+先创建选题清单，再准备环境和冻结代码，最后正式运行：
+
+```sh
+python3 -m evaluation.run_baselines --make-holdout-plan "$HOME/Downloads/terminal-bench-results/holdout-plan.json"
+python3 -m evaluation.run_baselines --plan "$HOME/Downloads/terminal-bench-results/holdout-plan.json" --prepare-only --pull-images --image-pull-timeout 900 --output "$HOME/Downloads/terminal-bench-results/holdout-batch"
+python3 -m evaluation.run_baselines --resume "$HOME/Downloads/terminal-bench-results/holdout-batch"
+```
+
+清单以固定种子和 SHA256 排序，从公开元数据中选三题：Software 类、Agent 和验证器内存均不超过 4096 MB、无需 GPU、验证器额度不超过 900 秒。排除代码中登记过以及本地历史结果中运行过的题，包括历史失败题。选择过程不读取 solution 或 tests，不根据得分替换题目。清单保存候选池、排除名单、题面与配置摘要；已有清单不能被同名覆盖。这只是本地开发之外的任务，不保证模型训练时未见过。
+
+新题批次固定每题每 Agent 一次、Agent 时间 900 秒、开源 Agent 最多 20 轮决策。AI-Shell 沿用原有求解器，其内部上限仍为 10 次请求。实际次数和 token 用量都需同时报告。该批次使用 `BlindAIShellAgent`，只从 `/app` 自动扫描，不读取已登记题目的文件列表、修复提示或单题公开检查。它继承现有文件权限边界：不读取隐藏答案，不开放任意 Shell，不创建未扫描到的新文件，不改测试、配置或工作区外文件。这些能力限制会直接反映在结果里。
+
+Terminus-2 开启上游 `interleaved_thinking` 选项，并保留模型真实返回的空字符串。mini-SWE-agent 在消息适配层仅从原始响应恢复已有推理字段，不修改上游决策提示，也不虚构历史内容。`reasoning_audit` 区分字段缺失与服务端返回空内容：LiteLLM 1.112.3 对空字符串也会输出“缺失”警告，单凭警告不能断定框架丢失了推理内容。DeepSeek 对带 tools 的请求要求传回历史推理字段，参见[官方说明](https://api-docs.deepseek.com/guides/thinking_mode/)。
+
+终端工具按每个官方 Agent 镜像摘要独立准备，避免复用另一发行版的安装包。预装 tmux 的镜像直接使用原工具；需要安装时从该镜像的软件源准备 Debian/Ubuntu 或 Alpine 包。环境准备阶段不调用模型。镜像或工具不可用会单独记录，不能计作解题 0 分。官方验证器的镜像和测试均不修改。
+
+Debian/Ubuntu 优先保留原有软件源并执行 APT 签名校验，失败后再尝试 HTTPS。准备容器可以只读挂载主机的公共 CA 证书；需要现有代理时，使用 `AISHELL_BASELINE_PACKAGE_PROXY=http://host.docker.internal:代理端口`，只影响临时准备容器。不要关闭证书或软件包签名校验。若仅部分任务环境可用，可在恢复命令后加 `--allow-partial`：保留原选题及不可用项，先运行其余任务，不替换成容易的题。
+
+正式运行使用 `runner/` 源码快照。批次期间不要根据新题结果修改求解策略或重跑挑选最好成绩；修正环境故障应保留原记录并注明重试。若开始根据这批题调试，后续评估需使用另一批新题。

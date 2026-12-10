@@ -8,6 +8,8 @@
 
 [完整使用说明](docs/usage.md) 包含会话、授权、仓库分析和文件修改命令。[评测复现说明](docs/evaluation.md) 说明固定版本、运行条件和结果记录。
 
+新增 `--container IMAGE` 任务模式：在一次性离线容器中自动创建文件、修改代码和配置、运行程序并检查结果，目标镜像不要求 Python。确认整个任务后，输出自动反馈给模型。使用方式和临时文件生命周期见[容器任务模式](docs/usage.md#容器任务模式)。
+
 ## 快速启动
 
 日常程序使用 Python 3.9+ 标准库，运行环境为 macOS / Linux。首次在项目根目录配置：
@@ -57,7 +59,9 @@ python3 -m unittest discover -s tests -v
 ./ai-shell --list-actions
 ```
 
-第一行只核对本地题目。正式评测会调用模型 API。已有 136 项项目测试，模型回复在这些测试中模拟，文件操作真实执行。
+第一行只核对本地题目。正式评测会调用模型 API。项目测试中的模型回复采用模拟，文件操作真实执行。
+
+mini-SWE-agent、Terminus-2 与 AI-Shell 的小规模对比入口为 `python3 -m evaluation.run_baselines`。上游源码准备、固定条件和对比限制见[评测复现说明](docs/evaluation.md#开源-baseline-小规模对比)。该入口会实际调用 API，并顺序执行六次任务。
 
 项目根目录的 `.github/workflows/tests.yml` 配置了 Ubuntu 24.04 / macOS、Python 3.9 / 3.12 的自动测试。Linux 环境固定为有 Python 3.9 安装包的 Ubuntu 24.04。推送、Pull Request 和手动运行可触发，执行项目测试与离线入口检查。平台测试结果以 GitHub Actions 实际记录为准。
 

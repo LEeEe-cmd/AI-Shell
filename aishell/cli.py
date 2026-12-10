@@ -899,6 +899,7 @@ def main(argv=None):
     modes.add_argument('--plan', action='store_true', help='先显示完整计划，再逐步确认')
     modes.add_argument('--repo', action='store_true', help='分析工作目录中的仓库，列出相关源码和行号')
     modes.add_argument('--audit', action='store_true', help='对照仓库证据逐条检查自然语言需求')
+    modes.add_argument('--container', metavar='IMAGE', help='在一次性离线容器中自动执行任务；需已有本地镜像')
     parser.add_argument('--step-by-step', action='store_true', help='会话模式关闭本地预设流程，逐步请求模型')
     parser.add_argument('--max-steps', type=int, default=8, help='会话中每个任务最多模型请求次数（1-20，默认8）')
     parser.add_argument('--verbose', action='store_true', help='显示详细执行信息和仓库证据范围')
@@ -909,6 +910,44 @@ def main(argv=None):
         return 0
     try:
         config = load_config(args.config)
+        if args.container:
+            import asyncio
+            from dataclasses import replace
+            from .container_runtime import DockerRuntime
+            from .terminal import run_task
+            config = replace(config, execution_timeout=config.execution_timeout if args.timeout is None else args.timeout,
+                             output_limit=config.output_limit if args.output_limit is None else args.output_limit)
+            requirement = args.requirement if args.requirement is not None else input('请输入容器任务：').strip()
+            if not requirement:
+                return 0
+            if not 1 <= args.max_steps <= 20:
+                raise AIShellError('--max-steps 须为 1–20。')
+            print('容器任务模式：只使用指定镜像，不挂载本机目录，不开放网络。')
+            print('工作目录为容器内 /workspace；文件随任务容器删除，不保存到本机。')
+            print('任务和命令输出将自动发送至 ' + visible(config.base_url) + '，最多 %d 次模型请求。' % args.max_steps)
+            if args.cwd != '.':
+                raise AIShellError('容器模式不使用本机 --cwd，工作目录固定为 /workspace。')
+            if args.preview:
+                print('预览结束，没有创建容器或请求模型。')
+                return 0
+            if not config.api_key:
+                raise AIShellError('请先配置模型密钥。')
+            if not ask_confirmation(action_label='创建一次性容器并执行整个任务'):
+                return 0
+
+            async def container_task():
+                async with DockerRuntime(args.container, config.output_limit) as runtime:
+                    return await run_task(config, requirement, runtime, max_steps=args.max_steps,
+                                          command_timeout=config.execution_timeout)
+
+            result = asyncio.run(container_task())
+            print('任务状态：' + visible(result['status']))
+            print(visible(result.get('summary', '未取得带有成功检查的完成结果。')))
+            print('模型请求：%d；执行操作：%d。' % (result['model_requests'], len(result['steps'])))
+            if args.verbose:
+                for record in result['steps']:
+                    print(visible(json.dumps(record, ensure_ascii=False)))
+            return 0 if result['status'] == 'completed' else 1
         if args.repo or args.audit:
             question = args.requirement if args.requirement is not None else input('请输入仓库问题：')
             analyze = run_requirement_audit if args.audit else run_repository_query
