@@ -16,7 +16,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # Keep a runner image with published Python 3.9 builds.
+        os: [ubuntu-24.04, macos-latest]
         python: ['3.9', '3.12']
     steps:
       - uses: actions/checkout@v6

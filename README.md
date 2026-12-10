@@ -59,7 +59,7 @@ python3 -m unittest discover -s tests -v
 
 第一行只核对本地题目。正式评测会调用模型 API。已有 136 项项目测试，模型回复在这些测试中模拟，文件操作真实执行。
 
-项目根目录的 `.github/workflows/tests.yml` 配置了 Ubuntu / macOS、Python 3.9 / 3.12 的自动测试。推送、Pull Request 和手动运行可触发，执行项目测试与离线入口检查。平台测试结果以 GitHub Actions 实际记录为准。
+项目根目录的 `.github/workflows/tests.yml` 配置了 Ubuntu 24.04 / macOS、Python 3.9 / 3.12 的自动测试。Linux 环境固定为有 Python 3.9 安装包的 Ubuntu 24.04。推送、Pull Request 和手动运行可触发，执行项目测试与离线入口检查。平台测试结果以 GitHub Actions 实际记录为准。
 
 ## 目录与依赖
 
